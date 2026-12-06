@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Add user roles and an admin check · review tour</title>
+<style>
+:root{--bg:#fbfbfa;--fg:#1f2328;--muted:#656d76;--card:#fff;--line:#d8dee4;--add:#e6ffec;--addl:#1a7f37;--del:#ffebe9;--dell:#cf222e;--accent:#6639ba;--code:#f6f8fa;--hi:#fff8c5}
+@media (prefers-color-scheme:dark){:root{--bg:#0d1117;--fg:#e6edf3;--muted:#8d96a0;--card:#151b23;--line:#30363d;--add:#12261e;--addl:#3fb950;--del:#2d1214;--dell:#f85149;--accent:#b083f0;--code:#1f2630;--hi:#3a3000}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;display:grid;grid-template-columns:290px 1fr}
+aside{position:sticky;top:0;height:100vh;overflow:auto;padding:22px 18px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
+.brand{font-weight:800;letter-spacing:.02em;color:var(--accent)}
+nav{display:flex;flex-direction:column;gap:2px}nav a{color:var(--fg);text-decoration:none;padding:6px 8px;border-radius:6px;font-size:14px;display:flex;gap:8px;align-items:baseline}
+nav a:hover,nav a.active{background:var(--code)}nav a.done{color:var(--muted)}.tick{width:10px;flex:none}nav a.done .tick::before{content:"✓";color:var(--addl)}
+.progress{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}.bar{flex:1;height:6px;background:var(--line);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+button{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:9px 12px;font-weight:600;cursor:pointer}button:active{transform:translateY(1px)}
+.keys{font-size:12px;color:var(--muted)}kbd{border:1px solid var(--line);border-radius:4px;padding:0 4px;font-size:11px}
+main{padding:34px clamp(18px,4vw,56px) 80px;max-width:1100px;min-width:0}
+h1{font-size:30px;line-height:1.2;margin:.2em 0 .4em}h2{margin:0;font-size:21px}h3{margin:1.6em 0 .5em;font-size:16px}h4{margin:.8em 0 .3em;font-size:14px}
+.meta{color:var(--muted);font-size:13px}.muted{color:var(--muted);font-weight:400}
+code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--code);padding:1px 5px;border-radius:4px}
+.plus{color:var(--addl)}.minus{color:var(--dell)}
+.focus{background:var(--hi);border-radius:10px;padding:2px 16px;margin-top:16px}
+.risks{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:6px}.risks li{padding:8px 12px;border-radius:8px;background:var(--card);border:1px solid var(--line)}
+.lvl{display:inline-block;min-width:62px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}.high .lvl{color:var(--dell)}.medium .lvl{color:#bf8700}.low .lvl{color:var(--muted)}
+.chapter{margin-top:46px;scroll-margin-top:16px}.chapter header{display:flex;align-items:center;gap:12px;border-bottom:2px solid var(--line);padding-bottom:10px}
+.num{background:var(--accent);color:#fff;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;flex:none}
+.mark{margin-left:auto;font-size:13px;color:var(--muted);display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap}
+.narrative{font-size:16px}.questions{border-left:3px solid var(--accent);padding:0 14px;margin:14px 0}
+.file{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:16px 0;overflow:hidden}
+.file summary{cursor:pointer;padding:10px 14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap;border-bottom:1px solid var(--line);font-size:13px}
+.path{font:600 13px ui-monospace,Menlo,monospace;word-break:break-all}.badge{font-size:11px;padding:1px 7px;border-radius:10px;background:var(--code);color:var(--muted)}
+.badge.added{color:var(--addl)}.badge.deleted{color:var(--dell)}.churn{margin-left:auto;font-size:12px}
+.note{padding:8px 14px;background:var(--hi);font-size:14px}.note p{margin:.2em 0}
+.risk{padding:6px 14px;font-size:13px;border-bottom:1px solid var(--line)}.risk.high{color:var(--dell)}.risk.medium{color:#bf8700}
+.hunk{overflow-x:auto}.hh{font:12px ui-monospace,Menlo,monospace;color:var(--muted);background:var(--code);padding:4px 14px}
+table{border-collapse:collapse;width:100%;font:12.5px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+td{padding:0 8px;white-space:pre;vertical-align:top}.ln{width:1%;color:var(--muted);text-align:right;user-select:none;opacity:.7}
+tr.add{background:var(--add)}tr.del{background:var(--del)}.sig{user-select:none;display:inline-block;width:14px;color:var(--muted)}tr.meta td{color:var(--muted)}
+.comment{display:block;width:calc(100% - 28px);margin:10px 14px 14px;min-height:38px;resize:vertical;font:13px/1.5 inherit;background:var(--bg);color:var(--fg);border:1px dashed var(--line);border-radius:8px;padding:8px}
+.comment:focus{outline:2px solid var(--accent);border-style:solid}
+.skipped,footer{margin-top:50px;color:var(--muted);font-size:13px}footer a{color:var(--accent)}
+@media (max-width:860px){body{display:block}aside{position:static;height:auto;border-right:0;border-bottom:1px solid var(--line)}}
+@media print{aside,.comment,button{display:none}body{display:block}.file{break-inside:avoid}}
+</style></head>
+<body>
+<aside>
+  <div class="brand">review-tour</div>
+  <div class="progress"><div class="bar"><i id="bar"></i></div><span id="pct">0 of 5</span></div>
+  <nav><a href="#ch1" data-nav="0"><span class="tick"></span>1. Roles become part of the user</a><a href="#ch2" data-nav="1"><span class="tick"></span>2. Storing the role</a><a href="#ch3" data-nav="2"><span class="tick"></span>3. The admin check</a><a href="#ch4" data-nav="3"><span class="tick"></span>4. Wiring it into the handler</a><a href="#ch5" data-nav="4"><span class="tick"></span>5. Tests and housekeeping</a></nav>
+  <button id="copy">Copy review notes</button>
+  <div class="keys"><kbd>j</kbd>/<kbd>k</kbd> next/previous chapter · <kbd>x</kbd> mark reviewed</div>
+</aside>
+<main>
+  <section class="intro">
+    <div class="meta">acme-api · <code>feature</code> → <code>main</code> · 10 files · <b class="plus">+14</b> <b class="minus">-5</b> · 1 commit</div>
+    <h1>Add user roles and an admin check</h1>
+    <div class="summary"><p>Users gain a <code>role</code> (<code>admin</code> or <code>user</code>). A new <code>auth/session</code> module reads the session secret and exposes <code>check()</code>, and the request handler now rejects non-admins. A migration adds the column. Two things are unfinished: the test for the handler was skipped rather than updated, and the secret has no fallback.</p></div>
+    <div class="focus"><h3>Where to look hardest</h3><ul><li><code>SESSION_SECRET</code> is read with no default and no startup check, so a missing variable becomes <code>undefined</code> at runtime.</li><li>The only handler test is now <code>it.skip</code>, so the new rejection path has no coverage.</li></ul></div>
+    <h3>Risk signals <span class="muted">(found automatically)</span></h3><ul class="risks"><li class="high"><span class="lvl">high</span><code>db/migrations/001_roles.sql</code> Database migration: check it is reversible and safe on a large table.</li><li class="high"><span class="lvl">high</span><code>src/auth/session.ts</code> Security-sensitive area (auth, secrets, payments or permissions).</li><li class="high"><span class="lvl">high</span><code>test/server.test.ts</code> 1 test newly skipped or focused (.skip/.only).</li><li class="medium"><span class="lvl">medium</span><code>package.json</code> New dependencies: jsonwebtoken.</li><li class="medium"><span class="lvl">medium</span><code>src/auth/session.ts</code> New environment variable: SESSION_SECRET. Deploy config must set it.</li><li class="low"><span class="lvl">low</span><code>package.json</code> Version changes: left-pad ^1.0.0 → ^1.3.0.</li><li class="low"><span class="lvl">low</span><code>src/auth/session.ts</code> 1 new TODO/FIXME comment.</li></ul>
+    <details class="commits"><summary>1 commit</summary><ul><li><code>958c020</code> Add roles</li></ul></details>
+  </section>
+  <section class="chapter" id="ch1" data-index="0">
+  <header><span class="num">1</span><h2>Roles become part of the user</h2><label class="mark"><input type="checkbox" data-ch="0"> reviewed</label></header>
+  <div class="narrative"><p>Start here, because everything else depends on it. <code>User</code> gets a required <code>role</code>, typed as a closed union. Making it required (rather than optional) means every place that builds a <code>User</code> must now choose a role. That is the right call for authorisation, but check that callers outside this diff still compile.</p></div>
+  <details class="file" open data-path="src/types.ts">
+  <summary><span class="path">src/types.ts</span><span class="badge modified">modified</span><span class="badge kind">types</span><span class="churn"><b class="plus">+2</b> <b class="minus">-1</b></span></summary>
+  
+  
+  <div class="hunk" id="src/types.ts::0"><div class="hh">@@ -1,1 +1,2 @@ <span></span></div><table><tr class="del"><td class="ln">1</td><td class="ln"></td><td class="code"><span class="sig">-</span>export type User = { id: string };</td></tr><tr class="add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sig">+</span>export type User = { id: string; role: Role };</td></tr><tr class="add"><td class="ln"></td><td class="ln">2</td><td class="code"><span class="sig">+</span>export type Role = 'admin' | 'user';</td></tr></table></div>
+  <textarea class="comment" data-path="src/types.ts" placeholder="Your notes on src/types.ts (saved locally, copied with “Copy review notes”)"></textarea>
+</details>
+</section>
+<section class="chapter" id="ch2" data-index="1">
+  <header><span class="num">2</span><h2>Storing the role</h2><label class="mark"><input type="checkbox" data-ch="1"> reviewed</label></header>
+  <div class="narrative"><p>The migration adds a nullable <code>role</code> column with no default. Existing rows get <code>NULL</code>, which the TypeScript type says cannot happen.</p></div><div class="questions"><h4>Questions for the author</h4><ul><li>Should existing users default to <code>user</code> in the migration?</li></ul></div>
+  <details class="file" open data-path="db/migrations/001_roles.sql">
+  <summary><span class="path">db/migrations/001_roles.sql</span><span class="badge added">added</span><span class="badge kind">migration</span><span class="churn"><b class="plus">+1</b> <b class="minus">-0</b></span></summary>
+  <div class="note"><p>No backfill and no <code>NOT NULL</code>: existing users will have no role until something writes one.</p></div>
+  <div class="risk high">⚑ Database migration: check it is reversible and safe on a large table.</div>
+  <div class="hunk" id="db/migrations/001_roles.sql::0"><div class="hh">@@ -0,0 +1,1 @@ <span></span></div><table><tr class="add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sig">+</span>ALTER TABLE users ADD COLUMN role text;</td></tr></table></div>
+  <textarea class="comment" data-path="db/migrations/001_roles.sql" placeholder="Your notes on db/migrations/001_roles.sql (saved locally, copied with “Copy review notes”)"></textarea>
+</details>
+</section>
+<section class="chapter" id="ch3" data-index="2">
+  <header><span class="num">3</span><h2>The admin check</h2><label class="mark"><input type="checkbox" data-ch="2"> reviewed</label></header>
+  <div class="narrative"><p>A new module owns session concerns. It reads <code>SESSION_SECRET</code> at import time and exports <code>check(u)</code>, which is a plain role comparison today. The secret is exported but not yet used, and the TODO suggests rotation is planned.</p><p>This module is flagged as security-sensitive and adds a new dependency, <code>jsonwebtoken</code>, which nothing imports yet.</p></div><div class="questions"><h4>Questions for the author</h4><ul><li>Is <code>jsonwebtoken</code> meant for a follow-up PR? If so it could land there.</li></ul></div>
+  <details class="file" open data-path="src/auth/session.ts">
+  <summary><span class="path">src/auth/session.ts</span><span class="badge added">added</span><span class="badge kind">source</span><span class="churn"><b class="plus">+4</b> <b class="minus">-0</b></span></summary>
+  
+  <div class="risk high">⚑ Security-sensitive area (auth, secrets, payments or permissions).</div><div class="risk medium">⚑ New environment variable: SESSION_SECRET. Deploy config must set it.</div><div class="risk low">⚑ 1 new TODO/FIXME comment.</div>
+  <div class="hunk" id="src/auth/session.ts::0"><div class="hh">@@ -0,0 +1,4 @@ <span></span></div><table><tr class="add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sig">+</span>import { User } from '../types';</td></tr><tr class="add"><td class="ln"></td><td class="ln">2</td><td class="code"><span class="sig">+</span>export const secret = process.env.SESSION_SECRET;</td></tr><tr class="add"><td class="ln"></td><td class="ln">3</td><td class="code"><span class="sig">+</span>// TODO rotate</td></tr><tr class="add"><td class="ln"></td><td class="ln">4</td><td class="code"><span class="sig">+</span>export const check = (u: User) =&gt; u.role === 'admin';</td></tr></table></div>
+  <textarea class="comment" data-path="src/auth/session.ts" placeholder="Your notes on src/auth/session.ts (saved locally, copied with “Copy review notes”)"></textarea>
+</details>
+<details class="file" open data-path="package.json">
+  <summary><span class="path">package.json</span><span class="badge modified">modified</span><span class="badge kind">config</span><span class="churn"><b class="plus">+2</b> <b class="minus">-1</b></span></summary>
+  
+  <div class="risk medium">⚑ New dependencies: jsonwebtoken.</div><div class="risk low">⚑ Version changes: left-pad ^1.0.0 → ^1.3.0.</div>
+  <div class="hunk" id="package.json::0"><div class="hh">@@ -1,5 +1,6 @@ <span></span></div><table><tr class="ctx"><td class="ln">1</td><td class="ln">1</td><td class="code"><span class="sig"> </span>{</td></tr><tr class="ctx"><td class="ln">2</td><td class="ln">2</td><td class="code"><span class="sig"> </span>  &quot;dependencies&quot;: {</td></tr><tr class="del"><td class="ln">3</td><td class="ln"></td><td class="code"><span class="sig">-</span>    &quot;left-pad&quot;: &quot;^1.0.0&quot;</td></tr><tr class="add"><td class="ln"></td><td class="ln">3</td><td class="code"><span class="sig">+</span>    &quot;left-pad&quot;: &quot;^1.3.0&quot;,</td></tr><tr class="add"><td class="ln"></td><td class="ln">4</td><td class="code"><span class="sig">+</span>    &quot;jsonwebtoken&quot;: &quot;^9.0.0&quot;</td></tr><tr class="ctx"><td class="ln">4</td><td class="ln">5</td><td class="code"><span class="sig"> </span>  }</td></tr><tr class="ctx"><td class="ln">5</td><td class="ln">6</td><td class="code"><span class="sig"> </span>}</td></tr></table></div>
+  <textarea class="comment" data-path="package.json" placeholder="Your notes on package.json (saved locally, copied with “Copy review notes”)"></textarea>
+</details>
+</section>
+<section class="chapter" id="ch4" data-index="3">
+  <header><span class="num">4</span><h2>Wiring it into the handler</h2><label class="mark"><input type="checkbox" data-ch="3"> reviewed</label></header>
+  <div class="narrative"><p><code>handler</code> now throws for anyone who is not an admin. That makes every existing endpoint admin-only, which is a big behaviour change for a small diff. Check whether that is the intent or whether this should apply to specific routes.</p></div>
+  <details class="file" open data-path="src/server.ts">
+  <summary><span class="path">src/server.ts</span><span class="badge modified">modified</span><span class="badge kind">source</span><span class="churn"><b class="plus">+2</b> <b class="minus">-0</b></span></summary>
+  
+  
+  <div class="hunk" id="src/server.ts::0"><div class="hh">@@ -1,4 +1,6 @@ <span></span></div><table><tr class="ctx"><td class="ln">1</td><td class="ln">1</td><td class="code"><span class="sig"> </span>import { User } from './types';</td></tr><tr class="add"><td class="ln"></td><td class="ln">2</td><td class="code"><span class="sig">+</span>import { check } from './auth/session';</td></tr><tr class="ctx"><td class="ln">2</td><td class="ln">3</td><td class="code"><span class="sig"> </span>export function handler(u: User) {</td></tr><tr class="add"><td class="ln"></td><td class="ln">4</td><td class="code"><span class="sig">+</span>  if (!check(u)) throw new Error('no');</td></tr><tr class="ctx"><td class="ln">3</td><td class="ln">5</td><td class="code"><span class="sig"> </span>  return u.id;</td></tr><tr class="ctx"><td class="ln">4</td><td class="ln">6</td><td class="code"><span class="sig"> </span>}</td></tr></table></div>
+  <textarea class="comment" data-path="src/server.ts" placeholder="Your notes on src/server.ts (saved locally, copied with “Copy review notes”)"></textarea>
+</details>
+</section>
+<section class="chapter" id="ch5" data-index="4">
+  <header><span class="num">5</span><h2>Tests and housekeeping</h2><label class="mark"><input type="checkbox" data-ch="4"> reviewed</label></header>
+  <div class="narrative"><p>The handler test was switched to <code>it.skip</code> instead of being updated for the new role requirement, so nothing exercises the rejection path. The rest is cleanup: <code>old.ts</code> was deleted (nothing imported it) and <code>name.ts</code> was renamed without changes.</p></div>
+  <details class="file" open data-path="test/server.test.ts">
+  <summary><span class="path">test/server.test.ts</span><span class="badge modified">modified</span><span class="badge kind">test</span><span class="churn"><b class="plus">+1</b> <b class="minus">-1</b></span></summary>
+  
+  <div class="risk high">⚑ 1 test newly skipped or focused (.skip/.only).</div>
+  <div class="hunk" id="test/server.test.ts::0"><div class="hh">@@ -1,1 +1,1 @@ <span></span></div><table><tr class="del"><td class="ln">1</td><td class="ln"></td><td class="code"><span class="sig">-</span>it('works', () =&gt; {});</td></tr><tr class="add"><td class="ln"></td><td class="ln">1</td><td class="code"><span class="sig">+</span>it.skip('works', () =&gt; {});</td></tr></table></div>
+  <textarea class="comment" data-path="test/server.test.ts" placeholder="Your notes on test/server.test.ts (saved locally, copied with “Copy review notes”)"></textarea>
+</details>
+<details class="file" open data-path="src/old.ts">
+  <summary><span class="path">src/old.ts</span><span class="badge deleted">deleted</span><span class="badge kind">source</span><span class="churn"><b class="plus">+0</b> <b class="minus">-1</b></span></summary>
+  
+  
+  <div class="hunk" id="src/old.ts::0"><div class="hh">@@ -1,1 +0,0 @@ <span></span></div><table><tr class="del"><td class="ln">1</td><td class="ln"></td><td class="code"><span class="sig">-</span>export const legacy = 1;</td></tr></table></div>
+  <textarea class="comment" data-path="src/old.ts" placeholder="Your notes on src/old.ts (saved locally, copied with “Copy review notes”)"></textarea>
+</details>
+<details class="file" open data-path="src/renamed.ts">
+  <summary><span class="path">src/renamed.ts</span><span class="badge renamed">renamed from src/name.ts</span><span class="badge kind">source</span><span class="churn"><b class="plus">+0</b> <b class="minus">-0</b></span></summary>
+  
+  
+  
+  <textarea class="comment" data-path="src/renamed.ts" placeholder="Your notes on src/renamed.ts (saved locally, copied with “Copy review notes”)"></textarea>
+</details>
+</section>
+  <section class="skipped"><h3>Not in the tour</h3><ul><li><code>notes/untracked.md</code> Local scratch notes, not part of the change.</li><li><code>package-lock.json</code> lockfile file</li></ul></section>
+  <footer>Generated by <a href="https://github.com/velutinous/review-tour">review-tour</a> at 2026-12-06T02:19:18.729Z for <code>958c0209ce75</code>. Every changed file is in a chapter or listed above.</footer>
+</main>
+<script>const KEY="review-tour:acme-api:feature:958c0209ce75";const TITLE="Add user roles and an admin check";
+const state=JSON.parse(localStorage.getItem(KEY)||'{"done":{},"notes":{}}');
+const save=()=>localStorage.setItem(KEY,JSON.stringify(state));
+const boxes=[...document.querySelectorAll('input[data-ch]')];
+const links=[...document.querySelectorAll('nav a')];
+function paint(){let n=0;boxes.forEach(b=>{const d=!!state.done[b.dataset.ch];b.checked=d;links[b.dataset.ch].classList.toggle('done',d);if(d)n++});
+document.getElementById('bar').style.width=(100*n/boxes.length)+'%';document.getElementById('pct').textContent=n+' of '+boxes.length}
+boxes.forEach(b=>b.addEventListener('change',()=>{state.done[b.dataset.ch]=b.checked;save();paint()}));
+document.querySelectorAll('textarea.comment').forEach(t=>{t.value=state.notes[t.dataset.path]||'';t.addEventListener('input',()=>{state.notes[t.dataset.path]=t.value;save()})});
+const chapters=[...document.querySelectorAll('.chapter')];
+const current=()=>{let i=0;chapters.forEach((c,j)=>{if(c.getBoundingClientRect().top<120)i=j});return i};
+const obs=()=>{const i=current();links.forEach((a,j)=>a.classList.toggle('active',j===i))};document.addEventListener('scroll',obs,{passive:true});obs();
+document.addEventListener('keydown',e=>{if(/TEXTAREA|INPUT/.test(e.target.tagName)||e.metaKey||e.ctrlKey)return;const i=current();
+if(e.key==='j')chapters[Math.min(i+1,chapters.length-1)].scrollIntoView();if(e.key==='k')chapters[Math.max(i-1,0)].scrollIntoView();
+if(e.key==='x'){state.done[i]=!state.done[i];save();paint()}});
+document.getElementById('copy').addEventListener('click',async e=>{const notes=Object.entries(state.notes).filter(([,v])=>v.trim());
+const text='## Review: '+TITLE+'\n\n'+(notes.length?notes.map(([p,v])=>'**'+p+'**\n'+v.trim()).join('\n\n'):'_No notes yet._')+'\n';
+try{await navigator.clipboard.writeText(text);e.target.textContent='Copied ✓'}catch{prompt('Copy your notes:',text)}setTimeout(()=>e.target.textContent='Copy review notes',1500)});
+paint();
+</script>
+</body></html>

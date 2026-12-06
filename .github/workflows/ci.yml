@@ -1,0 +1,29 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        node: [20, 22, 24]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: git config --global init.defaultBranch main
+      - run: npm test
+      - name: Validate plugin manifests
+        run: node -e "for (const f of ['.claude-plugin/plugin.json','.claude-plugin/marketplace.json']) JSON.parse(require('fs').readFileSync(f,'utf8'))"
+      - name: Run the skill on this repository
+        if: matrix.os == 'ubuntu-latest' && matrix.node == 22
+        run: |
+          node skills/review-tour/scripts/collect.mjs HEAD~1 || node skills/review-tour/scripts/collect.mjs HEAD
+          node -e "const c=require('./.review-tour/changes.json'); console.log(c.stats, c.risks.length+' risks')"

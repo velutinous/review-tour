@@ -1,0 +1,38 @@
+{
+  "title": "Add user roles and an admin check",
+  "summary": "Users gain a `role` (`admin` or `user`). A new `auth/session` module reads the session secret and exposes `check()`, and the request handler now rejects non-admins. A migration adds the column. Two things are unfinished: the test for the handler was skipped rather than updated, and the secret has no fallback.",
+  "reviewFocus": [
+    "`SESSION_SECRET` is read with no default and no startup check, so a missing variable becomes `undefined` at runtime.",
+    "The only handler test is now `it.skip`, so the new rejection path has no coverage."
+  ],
+  "chapters": [
+    {
+      "title": "Roles become part of the user",
+      "narrative": "Start here, because everything else depends on it. `User` gets a required `role`, typed as a closed union. Making it required (rather than optional) means every place that builds a `User` must now choose a role. That is the right call for authorisation, but check that callers outside this diff still compile.",
+      "files": ["src/types.ts"]
+    },
+    {
+      "title": "Storing the role",
+      "narrative": "The migration adds a nullable `role` column with no default. Existing rows get `NULL`, which the TypeScript type says cannot happen.",
+      "files": [{ "path": "db/migrations/001_roles.sql", "note": "No backfill and no `NOT NULL`: existing users will have no role until something writes one." }],
+      "questions": ["Should existing users default to `user` in the migration?"]
+    },
+    {
+      "title": "The admin check",
+      "narrative": "A new module owns session concerns. It reads `SESSION_SECRET` at import time and exports `check(u)`, which is a plain role comparison today. The secret is exported but not yet used, and the TODO suggests rotation is planned.\n\nThis module is flagged as security-sensitive and adds a new dependency, `jsonwebtoken`, which nothing imports yet.",
+      "files": ["src/auth/session.ts", "package.json"],
+      "questions": ["Is `jsonwebtoken` meant for a follow-up PR? If so it could land there."]
+    },
+    {
+      "title": "Wiring it into the handler",
+      "narrative": "`handler` now throws for anyone who is not an admin. That makes every existing endpoint admin-only, which is a big behaviour change for a small diff. Check whether that is the intent or whether this should apply to specific routes.",
+      "files": ["src/server.ts"]
+    },
+    {
+      "title": "Tests and housekeeping",
+      "narrative": "The handler test was switched to `it.skip` instead of being updated for the new role requirement, so nothing exercises the rejection path. The rest is cleanup: `old.ts` was deleted (nothing imported it) and `name.ts` was renamed without changes.",
+      "files": ["test/server.test.ts", "src/old.ts", "src/renamed.ts"]
+    }
+  ],
+  "skipped": [{ "path": "notes/untracked.md", "reason": "Local scratch notes, not part of the change." }]
+}

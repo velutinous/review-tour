@@ -1,0 +1,11 @@
+{
+  "name": "review-tour",
+  "owner": { "name": "velutinous", "url": "https://github.com/velutinous" },
+  "plugins": [
+    {
+      "name": "review-tour",
+      "source": "./",
+      "description": "Turn any branch or pull request into a guided, chapter-by-chapter review page."
+    }
+  ]
+}
