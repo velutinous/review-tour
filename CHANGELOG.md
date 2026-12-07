@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.1 (2026-12-07)
+
+- Fix: `collect.mjs --out /some/path` wrote under the repository instead of to that path. An explicit `--out` is now relative to where you run the command; the default stays `.review-tour/changes.json` in the repository root.
+- Fix: the dangerous-call signal no longer fires on `RegExp.prototype.exec` (`/re/.exec(s)`). It now also catches `child_process` imports, `cp.exec(...)` and `os.system(...)`.
+- New file kind `data` (JSON, CSV, SVG, images and similar). Large generated-looking data files no longer raise "Large change" warnings, and they no longer count as source changes without tests.
+- README: Codex loads user skills from `~/.agents/skills`, not `~/.codex/skills`. The install command now copies there.
+- Plugin icon and marketplace description, so the plugin passes `claude plugin validate` with no warnings.
+
 ## 0.1.0 (2026-12-06)
 
 First release.

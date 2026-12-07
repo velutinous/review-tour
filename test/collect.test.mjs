@@ -2,11 +2,12 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { writeFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { makeRepo } from "./fixture.mjs";
 import { collect, classify, parseDiff, suggestOrder, importGraph, riskSignals } from "../skills/review-tour/scripts/collect.mjs";
 
 test("classify recognises file kinds", () => {
-  const cases = { "src/a.ts": "source", "src/a.test.ts": "test", "tests/x.py": "test", "pkg/a_test.go": "test", "package-lock.json": "lockfile", "db/migrations/1.sql": "migration", "README.md": "docs", ".github/workflows/ci.yml": "ci", "src/types/user.ts": "types", "tsconfig.json": "config", "dist/index.js": "generated" };
+  const cases = { "src/a.ts": "source", "src/a.test.ts": "test", "tests/x.py": "test", "pkg/a_test.go": "test", "package-lock.json": "lockfile", "db/migrations/1.sql": "migration", "README.md": "docs", ".github/workflows/ci.yml": "ci", "src/types/user.ts": "types", "tsconfig.json": "config", "dist/index.js": "generated", "case-study/results/git.json": "data", "assets/demo.svg": "data", "schemas/user.json": "types" };
   for (const [p, k] of Object.entries(cases)) assert.equal(classify(p), k, p);
 });
 
@@ -81,4 +82,28 @@ test("riskSignals flags dangerous calls and missing tests", () => {
   const r = riskSignals([f]);
   assert.ok(r.some((x) => /dangerous call/.test(x.message)));
   assert.ok(r.some((x) => x.path === null && /no test files changed/.test(x.message)));
+});
+
+test("riskSignals does not mistake RegExp.exec for a shell call, but catches real ones", () => {
+  const file = (path, line) => ({ path, kind: "source", status: "modified", added: 1, removed: 0, hunks: [{ lines: ["+" + line] }] });
+  const danger = (path, line) => riskSignals([file(path, line)]).some((x) => /dangerous call/.test(x.message));
+  assert.equal(danger("src/a.js", "const m = /^(\\d+)$/.exec(s);"), false);
+  assert.equal(danger("src/a.js", "const m = pattern.exec(s);"), false);
+  assert.equal(danger("src/a.js", "const out = execSync(cmd);"), true);
+  assert.equal(danger("src/a.js", "import { exec } from \"node:child_process\";"), true);
+  assert.equal(danger("src/a.js", "cp.exec(`rm -rf ${dir}`);"), true);
+  assert.equal(danger("src/a.py", "exec(code)"), true);
+  assert.equal(danger("src/a.py", "os.system(cmd)"), true);
+});
+
+test("collect CLI writes an absolute --out path where it was told to", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { existsSync, mkdtempSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const dir = makeRepo();
+  const out = join(mkdtempSync(join(tmpdir(), "rt-out-")), "changes.json");
+  execFileSync(process.execPath, [fileURLToPath(new URL("../skills/review-tour/scripts/collect.mjs", import.meta.url)), "--out", out], { cwd: dir });
+  assert.ok(existsSync(out));
+  execFileSync(process.execPath, [fileURLToPath(new URL("../skills/review-tour/scripts/collect.mjs", import.meta.url))], { cwd: join(dir, "src") });
+  assert.ok(existsSync(join(dir, ".review-tour", "changes.json")));
 });
