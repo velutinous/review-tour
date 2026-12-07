@@ -1,6 +1,6 @@
 {
   "name": "review-tour",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Turn any branch or pull request into a guided, chapter-by-chapter review page with automatic risk signals and no changed file left out.",
   "author": { "name": "velutinous", "url": "https://github.com/velutinous" },
   "homepage": "https://github.com/velutinous/review-tour",

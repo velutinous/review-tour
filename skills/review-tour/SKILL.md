@@ -18,7 +18,7 @@ You turn a diff into a tour a human can review in one sitting. Deterministic scr
    `base` defaults to the remote default branch (or `main`/`master`). Pass `HEAD~3`, a branch or a SHA to compare against something else. Uncommitted and untracked files are included. The script writes `.review-tour/changes.json` and prints a summary.
 
 2. **Read** `.review-tour/changes.json`. It contains:
-   - `files`: every changed file, with its hunks (index 0, 1, ...), `kind` (source, test, types, config, migration, docs, ci, lockfile, generated) and `+/-` counts
+   - `files`: every changed file, with its hunks (index 0, 1, ...), `kind` (source, test, types, config, migration, docs, ci, data, lockfile, generated) and `+/-` counts
    - `order`: a suggested reading order (definitions before their users, tests after code)
    - `imports`: which changed files import which
    - `risks`: signals found automatically (migrations, auth code, skipped tests, new env vars, new dependencies, dangerous calls, missing tests)

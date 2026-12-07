@@ -4,7 +4,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
-import { basename, dirname, extname, join, normalize, posix } from "node:path";
+import { basename, dirname, extname, join, normalize, posix, resolve } from "node:path";
 
 export function git(cwd, args, opts = {}) {
   return execFileSync("git", args, { cwd, encoding: "utf8", maxBuffer: 256 * 1024 * 1024, stdio: ["ignore", "pipe", opts.quiet ? "ignore" : "pipe"] });
@@ -39,6 +39,7 @@ const KIND_RULES = [
   ["docs", /\.(md|mdx|rst|txt)$|(^|\/)docs?\//i],
   ["config", /(^|\/)(package\.json|tsconfig[^/]*\.json|pyproject\.toml|Cargo\.toml|go\.mod|Dockerfile|docker-compose[^/]*\.ya?ml|\.env[^/]*|[^/]+\.config\.[cm]?[jt]s|[^/]+\.(ya?ml|toml|ini))$/i],
   ["types", /(^|\/)(types?|schemas?|models?|interfaces?)(\/|\.[a-z]+$)|\.d\.ts$|\.proto$|\.graphql$/i],
+  ["data", /\.(json|jsonl|ndjson|geojson|csv|tsv|xml|svg|png|jpe?g|gif|webp|ico|pdf)$/i],
 ];
 
 export function classify(path) {
@@ -129,7 +130,7 @@ export function importGraph(files, readFile) {
   return graph;
 }
 
-const KIND_ORDER = ["types", "migration", "config", "source", "test", "ci", "docs", "generated", "lockfile"];
+const KIND_ORDER = ["types", "migration", "config", "source", "test", "ci", "docs", "data", "generated", "lockfile"];
 
 /** Suggested reading order: definitions before their users, tests after code, noise last. */
 export function suggestOrder(files, graph) {
@@ -159,7 +160,7 @@ export function riskSignals(files, readOld) {
     if (f.kind === "test" && f.status === "deleted") add(f.path, "high", "Test file deleted.");
     if (f.kind === "test" && f.removed > f.added * 2 && f.removed > 10) add(f.path, "medium", `Tests shrank by ${f.removed - f.added} lines.`);
     if (SENSITIVE.test(f.path) && f.kind !== "test" && f.kind !== "docs") add(f.path, "high", "Security-sensitive area (auth, secrets, payments or permissions).");
-    if (f.added + f.removed > 400 && f.kind !== "lockfile" && f.kind !== "generated") add(f.path, "medium", `Large change: +${f.added} -${f.removed}. Consider asking for it to be split.`);
+    if (f.added + f.removed > 400 && !["lockfile", "generated", "data"].includes(f.kind)) add(f.path, "medium", `Large change: +${f.added} -${f.removed}. Consider asking for it to be split.`);
     const skips = plus.filter((l) => /\b(it|test|describe)\.(skip|only)\b|\bxit\(|@pytest\.mark\.skip|t\.Skip\(/.test(l)).length;
     if (skips) add(f.path, "high", `${skips} test${skips > 1 ? "s" : ""} newly skipped or focused (.skip/.only).`);
     const envs = new Set(plus.flatMap((l) => [...l.matchAll(/process\.env\.([A-Z][A-Z0-9_]+)|os\.environ(?:\.get)?\(?\[?['"]([A-Z][A-Z0-9_]+)|os\.Getenv\("([A-Z][A-Z0-9_]+)"\)|env::var\("([A-Z][A-Z0-9_]+)"\)/g)].map((m) => m.slice(1).find(Boolean))));
@@ -167,7 +168,7 @@ export function riskSignals(files, readOld) {
     if (envs.size) add(f.path, "medium", `New environment variable${envs.size > 1 ? "s" : ""}: ${[...envs].join(", ")}. Deploy config must set ${envs.size > 1 ? "them" : "it"}.`);
     const todos = plus.filter((l) => /\b(TODO|FIXME|HACK|XXX)\b/.test(l)).length;
     if (todos) add(f.path, "low", `${todos} new TODO/FIXME comment${todos > 1 ? "s" : ""}.`);
-    if (plus.some((l) => /\b(eval|exec|execSync|dangerouslySetInnerHTML|innerHTML\s*=|pickle\.loads|yaml\.load\(|subprocess\.[a-z]+\([^)]*shell\s*=\s*True)/.test(l))) add(f.path, "high", "Adds a dangerous call (eval/exec/innerHTML/unsafe deserialisation/shell=True).");
+    if (plus.some((l) => /(?<![\w.])(eval|exec|execSync)\s*\(|\b(cp|child_process|childProcess|os)\.(exec|execSync|system|popen)\s*\(|["'](node:)?child_process["']|dangerouslySetInnerHTML|innerHTML\s*=|pickle\.loads|yaml\.load\(|subprocess\.[a-z]+\([^)]*shell\s*=\s*True/.test(l))) add(f.path, "high", "Adds a dangerous call (eval/exec/child_process/innerHTML/unsafe deserialisation/shell=True).");
     if (/(^|\/)package\.json$/.test(f.path)) {
       const entries = (lines) => new Map(lines.map((l) => /^\s*"([@\w./-]+)"\s*:\s*"([^"]*)"/.exec(l)).filter((m) => m && /^[~^<>=*\d]|^(workspace|npm|file|git|https?):/.test(m[2])).map((m) => [m[1], m[2]]));
       const now = entries(plus), before = entries(minus);
@@ -232,7 +233,7 @@ export function collect(cwd, baseArg) {
 }
 
 function main(argv) {
-  let base, out = ".review-tour/changes.json", cwd = process.cwd();
+  let base, out, cwd = process.cwd();
   for (let i = 0; i < argv.length; i++) {
     if (argv[i] === "--out") out = argv[++i];
     else if (argv[i] === "--cwd") cwd = argv[++i];
@@ -240,7 +241,8 @@ function main(argv) {
     else base = argv[i];
   }
   const data = collect(cwd, base);
-  const outPath = normalize(join(git(cwd, ["rev-parse", "--show-toplevel"]).trim(), out));
+  // --out is relative to where you ran the command, like any CLI; the default lives in the repository root.
+  const outPath = out ? resolve(out) : join(git(cwd, ["rev-parse", "--show-toplevel"]).trim(), ".review-tour", "changes.json");
   mkdirSync(dirname(outPath), { recursive: true });
   writeFileSync(outPath, JSON.stringify(data, null, 2));
   const summary = [

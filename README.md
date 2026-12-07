@@ -56,7 +56,7 @@ One self-contained HTML page per branch:
 git clone --depth 1 https://github.com/velutinous/review-tour /tmp/review-tour
 cp -r /tmp/review-tour/skills/review-tour ~/.claude/skills/      # Claude Code, all projects
 cp -r /tmp/review-tour/skills/review-tour .claude/skills/        # Claude Code, this repo only
-cp -r /tmp/review-tour/skills/review-tour ~/.codex/skills/       # Codex
+mkdir -p ~/.agents/skills && cp -r /tmp/review-tour/skills/review-tour ~/.agents/skills/   # Codex, all projects
 ```
 
 Requirements: Node 20 or newer, and git. There is nothing to `npm install`.
